@@ -7,7 +7,8 @@ from scratch in Rust with its own architecture and git history.
 
 Feature parity with Museeks, no more:
 
-- Library scanning and auto-refresh of `mp3`, `mp4`/`m4a`/`aac`, `flac`, `wav`, `ogg`/opus, `3gp`
+- Library scanning and auto-refresh of `mp3`, `mp4`/`m4a`/`aac`, `flac`, `wav`, `ogg` (Vorbis).
+  Opus and `3gp` are out of scope: the decoder named below ships neither an Opus nor an AMR codec.
 - Playlists, including `.m3u` import/export
 - Queue management, shuffle, loop
 - Cover art, dark theme, playback-speed control
@@ -26,7 +27,9 @@ Feature behavior is modeled on the upstream Museeks repository (`github.com/mart
 logic is used as a specification, not vendored: no files are copied from it. Where a decision from it
 is adopted deliberately (tag fallback rules, `DEFAULT`-column migrations instead of backfills),
 the reasoning is restated in the plan and credited — Museeks is MIT-licensed, so derived code is
-allowed with attribution, and attribution belongs in `LICENSE` before any code is derived.
+allowed with attribution, and attribution belongs in `LICENSE` before any code is derived — that
+attribution now exists in `LICENSE`, including the schema shape, the DEFAULT-column migration
+style, the tag fallback chain, and the gettext-compatible `.po` translation format it translates.
 
 ## Architecture
 
@@ -45,6 +48,12 @@ docs/
 SQLite or to an audio device directly. This keeps the shell decision reversible, which is the
 point: the expensive part of this project is the UI, so it should not become load-bearing.
 
+Decoding and output are deliberately kept in Rust (`symphonia` decode, `cpal` output) rather than
+streaming raw files to the webview and letting the platform media stack play them, which is what
+Museeks does today through a local HTTP range server. Streaming was rejected because the queue,
+seek, and playback-speed behavior is specified to be authoritative in Rust; the alternative and the
+reasons for rejecting it belong in the audio ADR.
+
 ### Shell decision (Stage 0 output)
 
 Two viable shells, both keeping decoding and audio output in Rust:
@@ -60,15 +69,24 @@ than assumed. If neither holds up, fallback C is a native toolkit (Slint, or GTK
 Rust UI instead of a webview — accepted only with its cost recorded: hand-built accessibility,
 drag-and-drop, and virtualized lists.
 
+Checked against the current ecosystem: the mature virtualized-list and drag-reorder components the
+reference application depends on are React-only, and no maintenance-grade Dioxus equivalent is
+published. The shell spike therefore measures a hand-rolled windowed list and hand-rolled reorder in
+both A and B, and that cost goes into the UI ADR rather than being assumed away.
+
 ## Stage 0 — Feasibility spikes and recorded decisions
 
 Purpose: make the kill/no-kill decision before writing anything that has to be deleted. Every
 spike is throwaway code on a `feature/` branch, merged only as a decision record.
 
 1. **Decode spike.** `symphonia` decoding of mp3, m4a, flac, wav, ogg with `seek` + playback-rate
-   change under real files. Symphonia ships royalty-free formats only by default, so `isomp4`,
-   `aac`, and `mp3` feature flags must be enabled explicitly. Known gap: `3gp` is not in
-   Symphonia's container list — decide whether to drop the format or handle it separately.
+   change. Symphonia ships royalty-free formats only by default, so `isomp4`, `aac`, and `mp3`
+   feature flags must be enabled explicitly — confirmed against 0.6.1, whose default set is flac,
+   ogg, wav, pcm, vorbis, adpcm, mkv plus metadata readers. Fixtures are synthetic files generated
+   into a scratch directory, never a real music library. Format scope is already cut: Opus and
+   `3gp` are dropped, because 0.6.1 has no Opus codec and no AMR codec, and its ISO base-media
+   reader registers only `mp4, m4a, m4p, m4b, m4r, m4v, mov` — a 3gp file carrying AAC would likely
+   demux, one carrying AMR would not.
 2. **Output spike.** `cpal` (or `rodio`) device open/close, pause/resume, volume, and behavior on
    a device change mid-playback.
 3. **Shell spike.** Minimal window in both Option A and Option B, rendering a virtualized list of
@@ -125,7 +143,8 @@ by keyboard.
 
 ## Stage 5 — Playlists, queue UI, drag-and-drop
 
-Playlist CRUD, queue view, drag-and-drop reordering in both, `.m3u` import and export.
+Playlist CRUD, queue view, drag-and-drop reordering in both, `.m3u` import and export using an
+existing `.m3u` parser rather than a hand-written one.
 
 **Exit criteria:** reorder survives app restart; exported `.m3u` re-imports to the same order.
 
@@ -176,7 +195,7 @@ Full rules live in [`AGENTS.md`](../AGENTS.md). The load-bearing ones:
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Audio format gaps (`3gp`, edge-case `m4a`) | A supported format stops working | Stage 0 decode spike on real files; drop the format loudly rather than ship broken |
+| Audio format gaps (edge-case `m4a`, no Opus or AMR decoder in the chosen stack) | A requested format stops working | Decode spike on synthetic files; formats dropped loudly and recorded in an ADR rather than shipped broken |
 | No mature drag-and-drop / list virtualization in Rust UI | Stage 5 stalls; large libraries feel slow | Stage 0 spike; accept a hand-rolled implementation with its cost written in an ADR |
 | UI polish and accessibility tail | Project never ships | Stage 4 PR-per-view cadence with human verification; no polish deferral to Stage 8 only |
 | Agent-written UI that renders plausibly but is subtly wrong | Focus handling, a11y labels, queue order wrong | Every stage names a human-verified exit criterion; verification is scheduled work, not a final cleanup |
