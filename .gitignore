@@ -1,0 +1,27 @@
+# Build artifacts
+/target
+dist/
+build/
+.wasm_cache/
+
+# Tooling caches
+node_modules/
+.vite/
+.cache/
+.venv/
+
+# Local env and secrets — never commit
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+
+# Local-only scratch
+scratch/
+*.log
