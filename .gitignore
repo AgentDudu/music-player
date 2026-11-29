@@ -25,3 +25,6 @@ Thumbs.db
 # Local-only scratch
 scratch/
 *.log
+
+# Spike build output (nested cargo workspaces)
+**/target/
