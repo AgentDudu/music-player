@@ -1,7 +1,9 @@
 # AGENTS.md — Working Rules for this Repository
 
-Read `docs/IMPLEMENTATION_PLAN.md` before starting work. It defines scope, stage exit criteria,
-and the recorded architecture decisions.
+Read `HANDOFF.md` first in every session, then `docs/IMPLEMENTATION_PLAN.md`. The plan defines
+scope, stage exit criteria and architecture decisions; the handoff carries session state forward.
+Refresh `HANDOFF.md` before ending a session: what was done, what was decided, the next action,
+what was verified by running it, and what is still only believed.
 
 ## Scope discipline
 
