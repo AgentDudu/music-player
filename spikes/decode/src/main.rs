@@ -410,7 +410,9 @@ fn write_wav(pcm: &[f32], sample_rate: u32, channels: usize, path: &Path) {
     let byte_rate = sample_rate * channels as u32 * 2;
     let mut out = Vec::with_capacity(44 + data.len());
     out.extend_from_slice(b"RIFF");
-    out.extend_from_slice(&(36 + data.len()).to_le_bytes());
+    // Cast to u32: data.len() is usize, and to_le_bytes() would emit 8 bytes on 64-bit targets,
+    // corrupting every field after it.
+    out.extend_from_slice(&((36 + data.len()) as u32).to_le_bytes());
     out.extend_from_slice(b"WAVEfmt ");
     out.extend_from_slice(&16u32.to_le_bytes());
     out.extend_from_slice(&1u16.to_le_bytes()); // PCM
