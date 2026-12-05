@@ -83,16 +83,29 @@ spike is throwaway code on a `feature/` branch, merged only as a decision record
    change. Symphonia ships royalty-free formats only by default, so `isomp4`, `aac`, and `mp3`
    feature flags must be enabled explicitly — confirmed against 0.6.1, whose default set is flac,
    ogg, wav, pcm, vorbis, adpcm, mkv plus metadata readers. Fixtures are synthetic files generated
-   into a scratch directory, never a real music library. Format scope is already cut: Opus and
-   `3gp` are dropped, because 0.6.1 has no Opus codec and no AMR codec, and its ISO base-media
-   reader registers only `mp4, m4a, m4p, m4b, m4r, m4v, mov` — a 3gp file carrying AAC would likely
-   demux, one carrying AMR would not.
+   into a scratch directory, never a real music library. Format scope is cut in ADR-002: Opus and
+   `3gp` are dropped. Measured against 0.6.1: Opus is rejected by the decoder and a `3gp` file
+   carrying AMR is rejected by the demuxer, but a `3gp` file carrying AAC **does** demux and decode
+   as ISO base media — the gap is the AMR codec, not the container.
 2. **Output spike.** `cpal` (or `rodio`) device open/close, pause/resume, volume, and behavior on
    a device change mid-playback.
 3. **Shell spike.** Minimal window in both Option A and Option B, rendering a virtualized list of
    ~5,000 rows with keyboard navigation, plus drag-to-reorder within that list.
 4. **ADR-001 … ADR-00N** in `docs/decisions/`: shell choice, audio stack, UI framework, list
    virtualization approach, drag-and-drop approach, i18n approach, DB choice.
+
+**Decode spike results** (`docs/spikes/decode-results.md`, ADR-001, ADR-002, ADR-003):
+
+- All five formats decode with correct sample rate, channels and duration on synthetic fixtures.
+- FLAC, WAV and Vorbis seek to a bit-identical result. AAC in m4a corrupts only the first buffer
+  after a seek. **MP3 corrupts every buffer after an in-place seek**, and `decoder.reset()` after a
+  seek turns MP3 output into digital silence.
+- The playback engine therefore keeps position in decoded samples and forward-decodes to the target
+  for MP3: measured at 1-2 ms per 3 s of audio, so ~150-300 ms to reach any point in a 5 minute track.
+- Speed change is a resampling step in `crates/playback`, not a decoder feature. Length ratios are
+  exact; audible quality is still a human check.
+- The decode exit criterion is met only because of the forward-decode fallback: MP3 seeking does not
+  work in place. The human listening gate on the generated WAVs is still open.
 
 **Exit criteria:** every decision has a written ADR with the rejected alternatives and why; the
 decode spike plays at least mp3, m4a, flac and ogg with working seek and speed control; the shell
@@ -196,6 +209,7 @@ Full rules live in [`AGENTS.md`](../AGENTS.md). The load-bearing ones:
 | Risk | Impact | Mitigation |
 |---|---|---|
 | Audio format gaps (edge-case `m4a`, no Opus or AMR decoder in the chosen stack) | A requested format stops working | Decode spike on synthetic files; formats dropped loudly and recorded in an ADR rather than shipped broken |
+| Upstream MP3 defects are inherited (Symphonia #274 seek noise, #402 encoder delay, #563 coarse-seek divide-by-zero) | Seeks click, jump, or produce silence on real files | Forward-decode fallback per ADR-003; re-run the decode spike on a real library before the playback stage closes; pin the decoder version |
 | No mature drag-and-drop / list virtualization in Rust UI | Stage 5 stalls; large libraries feel slow | Stage 0 spike; accept a hand-rolled implementation with its cost written in an ADR |
 | UI polish and accessibility tail | Project never ships | Stage 4 PR-per-view cadence with human verification; no polish deferral to Stage 8 only |
 | Agent-written UI that renders plausibly but is subtly wrong | Focus handling, a11y labels, queue order wrong | Every stage names a human-verified exit criterion; verification is scheduled work, not a final cleanup |

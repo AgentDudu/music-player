@@ -1,0 +1,9 @@
+[package]
+name = "decode-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# mp3, isomp4 and aac are NOT in symphonia's default feature set.
+[dependencies]
+symphonia = { version = "0.6.1", features = ["mp3", "isomp4", "aac"] }

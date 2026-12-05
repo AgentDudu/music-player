@@ -14,13 +14,14 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 
 | | |
 |---|---|
-| Code written | None. Planning documents only. |
-| Last commit | `docs: add implementation plan and repository workflow rules` |
-| Branches | `main` and `develop` exist, both pushed to `origin`, at the same commit |
-| Cargo workspace | Not created yet |
-| Decisions recorded (ADRs) | None yet — `docs/decisions/` does not exist |
+| Code written | Throwaway spike only: `spikes/decode/` (decode+seek+speed probe, seek-state probe, fixture generator). No product crates yet. |
+| Branch | `feature/audio-decode-spike`, stacked on `feature/reference-attribution-and-scope`, which is itself unmerged into `develop`; both local, neither pushed |
+| Recent commits | spike code, spike measurements, the three decision records, this refresh — all on the spike branch |
+| Cargo workspace | Not created; the spike is a standalone crate under `spikes/decode/` |
+| Decisions recorded (ADRs) | 3 in `docs/decisions/`: decode library, supported formats, seek and position |
+| Spike evidence | `docs/spikes/decode-results.md` with the reproduction commands |
 | Tests, CI, installers | None |
-| `LICENSE` | Missing; needs your copyright name before it is added |
+| `LICENSE` | MIT, copyright Rafael Dumatubun, with reference-repository attribution |
 
 ## Decisions already made
 
@@ -34,6 +35,11 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
   `release/*` and `hotfix/*` per `AGENTS.md`. A tagged release closes out each stage.
 - Conventional Commits, and stage/phase names are banned in commit messages, PR titles and branch
   names.
+- Decode library: `symphonia` 0.6.1 with `mp3`, `isomp4`, `aac` features (ADR-001).
+- Supported formats: mp3, m4a/AAC, FLAC, OGG Vorbis, WAV. Opus and 3gp out (ADR-002).
+- Seek and position: position is counted in decoded samples; MP3 seeks by forward-decoding from an
+  anchor; never `decoder.reset()` between seeks inside a track; drop the first post-seek buffer for
+  AAC (ADR-003).
 
 ## Not decided yet — the open question
 
@@ -49,17 +55,16 @@ prove the audio stack. Nothing else should be built before that spike answers.
 
 ## Next action, in order
 
-1. Create `feature/` branch off `develop`.
-2. Spike decode: `symphonia` on real mp3, m4a, flac, wav, ogg with working seek and playback-rate
-   change. Enable `isomp4`, `aac` and `mp3` feature flags — Symphonia ships royalty-free formats
-   only by default. Known gap: `3gp` is not in its container list; decide whether to drop the
-   format or handle it separately.
-3. Spike output: `cpal` (or `rodio`) open/close, pause/resume, volume, device change mid-playback.
-4. Spike shell: minimal window rendering a virtualized list of ~5,000 rows with keyboard
+1. Run the human gate on the decode spike: listen to `scratch/fixtures/tone.*-0.75x.wav` and
+   `tone.*-1.5x.wav`, and confirm the spike's MP3 finding by ear if you have one.
+2. Spike output: `cpal` (or `rodio`) open/close, pause/resume, volume, device change mid-playback.
+   `rodio` is now a weaker candidate than `cpal` because its seek path resets the decoder, which the
+   decode spike measured as digital silence on MP3.
+3. Spike shell: minimal window rendering a virtualized list of ~5,000 rows with keyboard
    navigation and drag-to-reorder, in both option A and option B.
-5. Write the ADRs in `docs/decisions/` for: shell, audio stack, UI framework, list virtualization,
+4. Write the remaining ADRs in `docs/decisions/` for: shell, UI framework, list virtualization,
    drag-and-drop, i18n, database.
-6. Only then start the workspace and core crate.
+5. Only then start the workspace and core crate.
 
 The spikes are throwaway code. Merging them is optional; merging the decision records is not. A
 spike that proves an approach unworkable is a successful outcome, and it should be written down
@@ -79,11 +84,13 @@ rather than worked around.
 
 ## Known unverified claims
 
-These came from reading, not from running, and the spikes exist to check them:
+These came from reading, not from running. The two decoder assumptions below are now measured;
+whatever is listed here still has to be checked by running something.
 
-- Symphonia's `isomp4` + `aac` path is assumed to handle real m4a files under seeking and speed
-  changes. Unproven here.
-- `3gp` support is assumed to be a gap in Symphonia. Not confirmed against a real file.
+- The MP3 forward-decode fallback is measured on one synthetic LAME-encoded tone. Encoder delay
+  handling, bit reservoir behaviour, VBR files, tagged files and long files are untested.
+- `SeekMode::Coarse` was only probed with a reset decoder; its behaviour on a warm decoder is unknown.
+- The resampler's audible quality is unmeasured — only its output length is exact.
 - Whether a maintained Rust crate exists for virtualized lists and drag-to-reorder in the chosen
   shell is unknown; a hand-rolled version is the fallback and its cost is not yet estimated.
 - Timeframes in the plan assume one developer available to verify by hand and long autonomous agent
