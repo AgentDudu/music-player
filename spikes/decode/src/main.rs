@@ -94,7 +94,9 @@ fn analyze(path: &Path) -> Result<Report, String> {
         .audio()
         .cloned()
         .ok_or("track has no audio codec parameters".to_string())?;
-    let sample_rate = params.sample_rate.ok_or("unknown sample rate".to_string())?;
+    let sample_rate = params
+        .sample_rate
+        .ok_or("unknown sample rate".to_string())?;
     let channels = params
         .channels
         .as_ref()
@@ -161,7 +163,9 @@ fn analyze(path: &Path) -> Result<Report, String> {
                 if p.track_id != reopened.track.id {
                     continue;
                 }
-                let Ok(audio) = seek_decoder.decode(&p) else { continue };
+                let Ok(audio) = seek_decoder.decode(&p) else {
+                    continue;
+                };
                 if seconds(p.pts, reopened.time_base) + audio.frames() as f64 / sample_rate as f64
                     >= warm_s
                 {
@@ -190,7 +194,9 @@ fn analyze(path: &Path) -> Result<Report, String> {
         let mut first_after: Option<f64> = None;
         let mut packets = 0usize;
         while got.len() < sample_rate as usize * channels && packets < 64 {
-            let Ok(Some(packet)) = reopened.format.next_packet() else { break };
+            let Ok(Some(packet)) = reopened.format.next_packet() else {
+                break;
+            };
             if packet.track_id != reopened.track.id {
                 continue;
             }
@@ -279,7 +285,9 @@ fn analyze(path: &Path) -> Result<Report, String> {
             if packet.track_id != fresh.track.id {
                 continue;
             }
-            let Ok(audio) = fdec.decode(&packet) else { continue };
+            let Ok(audio) = fdec.decode(&packet) else {
+                continue;
+            };
             let pts = seconds(packet.pts, fresh.time_base);
             if pts + audio.frames() as f64 / sample_rate as f64 > target_s {
                 break;
@@ -301,7 +309,10 @@ fn analyze(path: &Path) -> Result<Report, String> {
             &out,
             sample_rate,
             channels,
-            &path.parent().unwrap_or(Path::new(".")).join(format!("{name}-{speed}x.wav")),
+            &path
+                .parent()
+                .unwrap_or(Path::new("."))
+                .join(format!("{name}-{speed}x.wav")),
         );
     }
 
@@ -346,7 +357,12 @@ fn open(path: &Path) -> Result<Opened, Error> {
                 .expect("non-zero"),
         )
     });
-    Ok(Opened { format, track, params, time_base })
+    Ok(Opened {
+        format,
+        track,
+        params,
+        time_base,
+    })
 }
 
 fn seconds(ts: Timestamp, base: TimeBase) -> f64 {
@@ -436,7 +452,13 @@ fn print_row(r: &Report) {
     let speeds: Vec<String> = r
         .speed_ratios
         .iter()
-        .map(|(s, ratio)| format!("{}x speed -> {:.3} of source length, len ratio {ratio:.3}", s, 1.0 / s))
+        .map(|(s, ratio)| {
+            format!(
+                "{}x speed -> {:.3} of source length, len ratio {ratio:.3}",
+                s,
+                1.0 / s
+            )
+        })
         .collect();
     let forward: Vec<String> = r
         .forward_ms

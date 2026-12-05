@@ -14,8 +14,12 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::units::{Time, TimeBase, Timestamp};
 
 fn main() {
-    let dir = std::env::args().nth(1).unwrap_or_else(|| "scratch/fixtures".to_string());
-    let name = std::env::args().nth(2).unwrap_or_else(|| "tone.mp3".to_string());
+    let dir = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "scratch/fixtures".to_string());
+    let name = std::env::args()
+        .nth(2)
+        .unwrap_or_else(|| "tone.mp3".to_string());
     let target_ms: i64 = std::env::args()
         .nth(3)
         .unwrap_or_else(|| "1000".to_string())
@@ -95,7 +99,9 @@ fn probe(
     let mut samples = 0usize;
     let mut packets = 0usize;
     while samples < 4608 && packets < 12 {
-        let Ok(Some(packet)) = opened.format.next_packet() else { break };
+        let Ok(Some(packet)) = opened.format.next_packet() else {
+            break;
+        };
         packets += 1;
         let audio = decoder.decode(&packet).map_err(|e| e.to_string())?;
         buf.resize(audio.samples_interleaved(), 0.0);
@@ -123,7 +129,12 @@ fn open(path: &Path) -> Result<Opened, String> {
         hint.with_extension(ext);
     }
     let format = symphonia::default::get_probe()
-        .probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())
+        .probe(
+            &hint,
+            mss,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
         .map_err(|e| e.to_string())?;
     let track = format
         .default_track(TrackType::Audio)
@@ -139,7 +150,11 @@ fn open(path: &Path) -> Result<Opened, String> {
                 .expect("non-zero"),
         )
     });
-    Ok(Opened { format, params, time_base })
+    Ok(Opened {
+        format,
+        params,
+        time_base,
+    })
 }
 
 struct Opened {
