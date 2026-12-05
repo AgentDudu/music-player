@@ -15,8 +15,8 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 | | |
 |---|---|
 | Code written | Throwaway spike only: `spikes/decode/` (decode+seek+speed probe, seek-state probe, fixture generator). No product crates yet. |
-| Branch | `feature/audio-decode-spike`, stacked on `feature/reference-attribution-and-scope`, which is itself unmerged into `develop`; both local, neither pushed |
-| Recent commits | spike code, spike measurements, the three decision records, this refresh — all on the spike branch |
+| Branch | `develop` is the integration point: PR #1 (attribution + format scope) and PR #2 (decode spike + ADRs + WAV-header fix) are merged and pushed |
+| Recent commits | `fda6522` merge of the decode spike; includes the WAV-header fix (`f4cbe26`) |
 | Cargo workspace | Not created; the spike is a standalone crate under `spikes/decode/` |
 | Decisions recorded (ADRs) | 3 in `docs/decisions/`: decode library, supported formats, seek and position |
 | Spike evidence | `docs/spikes/decode-results.md` with the reproduction commands |
@@ -55,8 +55,11 @@ prove the audio stack. Nothing else should be built before that spike answers.
 
 ## Next action, in order
 
-1. Run the human gate on the decode spike: listen to `scratch/fixtures/tone.*-0.75x.wav` and
-   `tone.*-1.5x.wav`, and confirm the spike's MP3 finding by ear if you have one.
+1. Re-run the human gate on the decode spike. The first pass failed because every `-0.75x`/`-1.5x`
+   WAV had a corrupt header (8-byte `usize` length field); fixed in `f4cbe26` and all 12 files now
+   parse with Python's `wave` module. Regenerate with
+   `cargo run --release --manifest-path spikes/decode/Cargo.toml --bin decode-spike -- scratch/fixtures`
+   and listen to `tone.*-0.75x.wav` / `tone.*-1.5x.wav`.
 2. Spike output: `cpal` (or `rodio`) open/close, pause/resume, volume, device change mid-playback.
    `rodio` is now a weaker candidate than `cpal` because its seek path resets the decoder, which the
    decode spike measured as digital silence on MP3.
@@ -65,6 +68,10 @@ prove the audio stack. Nothing else should be built before that spike answers.
 4. Write the remaining ADRs in `docs/decisions/` for: shell, UI framework, list virtualization,
    drag-and-drop, i18n, database.
 5. Only then start the workspace and core crate.
+
+Environment notes for the next session: `gh`'s stored token is invalid (`gh auth login` needed);
+git's credential manager works, and its token can be exported as `GH_TOKEN` for `gh` API calls.
+A stash entry (`formatting noise before wav fix`) holds formatting-only changes and can be dropped.
 
 The spikes are throwaway code. Merging them is optional; merging the decision records is not. A
 spike that proves an approach unworkable is a successful outcome, and it should be written down
