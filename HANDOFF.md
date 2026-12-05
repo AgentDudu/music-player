@@ -14,12 +14,12 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 
 | | |
 |---|---|
-| Code written | Throwaway spike only: `spikes/decode/` (decode+seek+speed probe, seek-state probe, fixture generator). No product crates yet. |
-| Branch | `develop` is the integration point: PR #1 (attribution + format scope) and PR #2 (decode spike + ADRs + WAV-header fix) are merged and pushed |
-| Recent commits | `fda6522` merge of the decode spike; includes the WAV-header fix (`f4cbe26`) |
-| Cargo workspace | Not created; the spike is a standalone crate under `spikes/decode/` |
-| Decisions recorded (ADRs) | 3 in `docs/decisions/`: decode library, supported formats, seek and position |
-| Spike evidence | `docs/spikes/decode-results.md` with the reproduction commands |
+| Code written | Throwaway spikes only: `spikes/decode/` (decode+seek+speed probe, seek-state probe, fixture generator) and `spikes/output/` (cpal device/pause/volume/device-change probe). No product crates yet. |
+| Branch | `develop` is the integration point: PR #1 (attribution + format scope), PR #2 (decode spike + ADRs + WAV-header fix), and the output-spike PR are merged. Work happens on `feature/*` branches. |
+| Recent commits | `2c6d1e5` output spike, `53bce2f` pause-toggle fix |
+| Cargo workspace | Not created; spikes are standalone crates under `spikes/` |
+| Decisions recorded (ADRs) | 4 in `docs/decisions/`: decode library, supported formats, seek and position, output stack |
+| Spike evidence | `docs/spikes/decode-results.md`, `docs/spikes/output-results.md` with reproduction commands |
 | Tests, CI, installers | None |
 | `LICENSE` | MIT, copyright Rafael Dumatubun, with reference-repository attribution |
 
@@ -40,6 +40,11 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 - Seek and position: position is counted in decoded samples; MP3 seeks by forward-decoding from an
   anchor; never `decoder.reset()` between seeks inside a track; drop the first post-seek buffer for
   AAC (ADR-003).
+- Output: cpal 0.18.2; native pause; volume as callback gain; device recovery is error-driven
+  (stream error → rebuild on the new default); device rate/format always from the negotiated config
+  — the test machine runs 192 kHz (ADR-004). rodio rejected.
+- The decode human gate passed 2026-12-06: all `-0.75x`/`-1.5x` WAVs audible and correct after the
+  header fix; the output spike's tone, pause and volume were also verified by ear and by hand.
 
 ## Not decided yet — the open question
 
@@ -55,23 +60,15 @@ prove the audio stack. Nothing else should be built before that spike answers.
 
 ## Next action, in order
 
-1. Re-run the human gate on the decode spike. The first pass failed because every `-0.75x`/`-1.5x`
-   WAV had a corrupt header (8-byte `usize` length field); fixed in `f4cbe26` and all 12 files now
-   parse with Python's `wave` module. Regenerate with
-   `cargo run --release --manifest-path spikes/decode/Cargo.toml --bin decode-spike -- scratch/fixtures`
-   and listen to `tone.*-0.75x.wav` / `tone.*-1.5x.wav`.
-2. Spike output: `cpal` (or `rodio`) open/close, pause/resume, volume, device change mid-playback.
-   `rodio` is now a weaker candidate than `cpal` because its seek path resets the decoder, which the
-   decode spike measured as digital silence on MP3.
-3. Spike shell: minimal window rendering a virtualized list of ~5,000 rows with keyboard
-   navigation and drag-to-reorder, in both option A and option B.
-4. Write the remaining ADRs in `docs/decisions/` for: shell, UI framework, list virtualization,
+1. Spike shell: minimal window rendering a virtualized list of ~5,000 rows with keyboard
+   navigation and drag-to-reorder, in both option A (Tauri + Dioxus) and option B (Dioxus Desktop).
+2. Write the remaining ADRs in `docs/decisions/` for: shell, UI framework, list virtualization,
    drag-and-drop, i18n, database.
-5. Only then start the workspace and core crate.
+3. Only then start the workspace and core crate.
 
-Environment notes for the next session: `gh`'s stored token is invalid (`gh auth login` needed);
-git's credential manager works, and its token can be exported as `GH_TOKEN` for `gh` API calls.
-A stash entry (`formatting noise before wav fix`) holds formatting-only changes and can be dropped.
+Environment notes for the next session: `gh auth login` was re-run 2026-12-06 and works (keyring).
+A stash entry (`formatting noise before wav fix`) holds formatting-only changes superseded by
+`1cb2682` and can be dropped.
 
 The spikes are throwaway code. Merging them is optional; merging the decision records is not. A
 spike that proves an approach unworkable is a successful outcome, and it should be written down
