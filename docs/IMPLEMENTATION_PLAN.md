@@ -103,9 +103,18 @@ spike is throwaway code on a `feature/` branch, merged only as a decision record
 - The playback engine therefore keeps position in decoded samples and forward-decodes to the target
   for MP3: measured at 1-2 ms per 3 s of audio, so ~150-300 ms to reach any point in a 5 minute track.
 - Speed change is a resampling step in `crates/playback`, not a decoder feature. Length ratios are
-  exact; audible quality is still a human check.
+  exact; the human listening gate on the generated WAVs passed 2026-12-06.
 - The decode exit criterion is met only because of the forward-decode fallback: MP3 seeking does not
-  work in place. The human listening gate on the generated WAVs is still open.
+  work in place.
+
+**Output spike results** (`docs/spikes/output-results.md`, ADR-004):
+
+- cpal 0.18.2 opens, plays, natively pauses (0 frames consumed), and applies callback gain on the
+  real WASAPI device — which runs at 192 kHz, so all device parameters must come from the
+  negotiated config, never constants.
+- A device change mid-playback surfaces as a stream error, not a crash; rebuilding on the current
+  default resumes playback. cpal has no hot-plug API, so recovery is error-driven.
+- rodio is rejected: it hides the stream lifetime and error surface the recovery path needs.
 
 **Exit criteria:** every decision has a written ADR with the rejected alternatives and why; the
 decode spike plays at least mp3, m4a, flac and ogg with working seek and speed control; the shell
