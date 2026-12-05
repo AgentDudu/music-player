@@ -126,7 +126,9 @@ fn list_devices() {
             .description()
             .map(|desc| desc.name().to_string())
             .unwrap_or_else(|_| "?".into());
-        let is_default = default_id.as_ref().is_some_and(|id| d.id().ok().as_ref() == Some(id));
+        let is_default = default_id
+            .as_ref()
+            .is_some_and(|id| d.id().ok().as_ref() == Some(id));
         println!("  {}{name}", if is_default { "* " } else { "  " });
     }
 }
@@ -158,6 +160,7 @@ fn main() {
     }
 
     println!("commands: p=pause/play  v <0..1>=volume  d=list devices  r=recreate  q=quit");
+    let mut paused = false;
     let stdin = std::io::stdin();
     let mut line = String::new();
     loop {
@@ -169,8 +172,20 @@ fn main() {
         match parts.next() {
             Some("q") => break,
             Some("p") => {
-                let paused = stream.pause().is_ok();
-                println!("{}", if paused { "paused" } else { "resumed" });
+                // cpal has no query for stream state, so track it here.
+                let now_paused = !paused;
+                let result = if now_paused {
+                    stream.pause()
+                } else {
+                    stream.play()
+                };
+                match result {
+                    Ok(()) => {
+                        paused = now_paused;
+                        println!("{}", if paused { "paused" } else { "resumed" });
+                    }
+                    Err(e) => println!("toggle failed: {e}"),
+                }
             }
             Some("v") => {
                 let gain: f32 = parts
