@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "shell-tauri",
+  "version": "0.0.0",
+  "identifier": "com.example.shell-tauri-spike",
+  "build": {
+    "frontendDist": "../frontend/target/dx/shell-tauri-frontend/release/web/public"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Shell spike (Tauri + Dioxus)",
+        "width": 900,
+        "height": 700,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false
+  }
+}

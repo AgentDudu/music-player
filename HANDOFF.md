@@ -14,12 +14,12 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 
 | | |
 |---|---|
-| Code written | Throwaway spikes only: `spikes/decode/` (decode+seek+speed probe, seek-state probe, fixture generator) and `spikes/output/` (cpal device/pause/volume/device-change probe). No product crates yet. |
-| Branch | `develop` is the integration point: PR #1 (attribution + format scope), PR #2 (decode spike + ADRs + WAV-header fix), and the output-spike PR are merged. Work happens on `feature/*` branches. |
-| Recent commits | `2c6d1e5` output spike, `53bce2f` pause-toggle fix |
+| Code written | Throwaway spikes only: `spikes/decode/`, `spikes/output/` (cpal probe), `spikes/shell-desktop/` (Dioxus Desktop list), `spikes/shell-tauri/` (Tauri v2 + Dioxus WASM list). No product crates yet. |
+| Branch | `develop` is the integration point: PR #1 (attribution + format scope), PR #2 (decode spike + ADRs + WAV fix), the output-spike PR, and the shell-spike PR are merged. Work happens on `feature/*` branches. |
+| Recent commits | shell spike: virtualized list, drag fixes, scroll-into-view fix, Tauri comparison |
 | Cargo workspace | Not created; spikes are standalone crates under `spikes/` |
-| Decisions recorded (ADRs) | 4 in `docs/decisions/`: decode library, supported formats, seek and position, output stack |
-| Spike evidence | `docs/spikes/decode-results.md`, `docs/spikes/output-results.md` with reproduction commands |
+| Decisions recorded (ADRs) | 5 in `docs/decisions/`: decode library, supported formats, seek and position, output stack, app shell (Tauri v2 + Dioxus WASM) |
+| Spike evidence | `docs/spikes/decode-results.md`, `output-results.md`, `shell-results.md` with reproduction commands |
 | Tests, CI, installers | None |
 | `LICENSE` | MIT, copyright Rafael Dumatubun, with reference-repository attribution |
 
@@ -45,26 +45,25 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
   — the test machine runs 192 kHz (ADR-004). rodio rejected.
 - The decode human gate passed 2026-12-06: all `-0.75x`/`-1.5x` WAVs audible and correct after the
   header fix; the output spike's tone, pause and volume were also verified by ear and by hand.
+- The shell human gate passed 2026-12-07: both spike windows drove 5,000 virtualized rows with
+  keyboard nav (Home/End reaching the true ends after the DOM scroll fix) and drag-to-reorder.
 
-## Not decided yet — the open question
+## Decisions already made (continued)
 
-The UI shell. Three options and their trade-offs are in the plan:
-
-- **A (default).** Tauri v2 + Dioxus WASM frontend. Packaging and OS integration already solved.
-- **B.** Dioxus Desktop only. Leaner, no IPC layer, but more OS integration to build ourselves.
-- **C.** Native toolkit (Slint, or GTK4 + relm4). Only if A and B both fail; costs hand-built
-  accessibility, drag-and-drop, and list virtualization.
-
-The shell choice is not a preference call — it is the output of the first spike, which also has to
-prove the audio stack. Nothing else should be built before that spike answers.
+- App shell: **Tauri v2 host + Dioxus 0.7 WASM frontend** (ADR-005). Option B (Dioxus Desktop)
+  passed the spike but was rejected on the OS-integration tail. Carried traps: Windows drag-hijack
+  needs `dragDropEnabled: false` (tauri#15138); scroll-into-view must call the real DOM scroll API;
+  list virtualization is hand-rolled (~60 lines, proven smooth at 5,000 rows).
 
 ## Next action, in order
 
-1. Spike shell: minimal window rendering a virtualized list of ~5,000 rows with keyboard
-   navigation and drag-to-reorder, in both option A (Tauri + Dioxus) and option B (Dioxus Desktop).
-2. Write the remaining ADRs in `docs/decisions/` for: shell, UI framework, list virtualization,
-   drag-and-drop, i18n, database.
-3. Only then start the workspace and core crate.
+1. Write the remaining ADRs in `docs/decisions/` for: UI framework details, list virtualization,
+   drag-and-drop, i18n, database. (Shell ADR-005 is done; virtualization/DnD answers are already
+   in the spike results — the ADRs mostly transcribe them.)
+2. Start Stage 1: cargo workspace, `crates/core`, SQLite schema via `sqlx`, settings, error type,
+   logging. Cut a tagged release once Stage 1's exit criteria pass.
+3. Fix `gh` auth when convenient: its stored token is invalid; PRs were created with the token
+   from git's credential manager (`git credential fill`). `git push` works.
 
 Environment notes for the next session: `gh auth login` was re-run 2026-12-06 and works (keyring).
 A stash entry (`formatting noise before wav fix`) holds formatting-only changes superseded by
@@ -95,8 +94,9 @@ whatever is listed here still has to be checked by running something.
   handling, bit reservoir behaviour, VBR files, tagged files and long files are untested.
 - `SeekMode::Coarse` was only probed with a reset decoder; its behaviour on a warm decoder is unknown.
 - The resampler's audible quality is unmeasured — only its output length is exact.
-- Whether a maintained Rust crate exists for virtualized lists and drag-to-reorder in the chosen
-  shell is unknown; a hand-rolled version is the fallback and its cost is not yet estimated.
+- Tauri's OS-integration plugins (single instance, window state, associations, sleep blocker) are
+  claimed by the ecosystem but were not exercised in the spike — first product task in `crates/app`
+  should prove one of them end-to-end.
 - Timeframes in the plan assume one developer available to verify by hand and long autonomous agent
   passes. They have not been calibrated against actual work in this repository.
 
