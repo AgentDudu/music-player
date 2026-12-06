@@ -128,5 +128,9 @@ fn App() -> Element {
 }
 
 fn main() {
-    dioxus::launch(App);
+    // On Windows the native file-drop handler hijacks HTML5 drag events (dioxus#3680,
+    // same paradox as tauri#15138); disabling it is what makes row drag-to-reorder work.
+    dioxus::LaunchBuilder::new()
+        .with_cfg(dioxus::desktop::Config::new().with_disable_drag_drop_handler(true))
+        .launch(App);
 }
