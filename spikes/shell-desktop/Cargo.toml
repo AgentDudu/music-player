@@ -1,0 +1,12 @@
+[package]
+name = "shell-desktop"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+dioxus = "0.7"
+
+[features]
+default = ["desktop"]
+desktop = ["dioxus/desktop"]
