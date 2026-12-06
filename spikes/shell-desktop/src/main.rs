@@ -4,10 +4,11 @@
 
 use dioxus::prelude::*;
 
-const ROWS: usize = 5_000;
+const ROWS: usize = 5_000; // enough to expose DOM-count problems, small enough to build fast
 const ROW_HEIGHT: f64 = 32.0;
 const OVERSCAN: usize = 10;
 
+// Synthetic names only — never real track titles from a personal library.
 fn track_name(i: usize) -> String {
     format!("Synthetic Track {i:05}")
 }
@@ -20,6 +21,9 @@ fn App() -> Element {
     let mut scroll_top = use_signal(|| 0.0f64);
     let viewport_height = use_signal(|| 600.0f64);
     let drag_from = use_signal(|| None::<usize>);
+    // The scroll container's mounted handle, captured once so keyboard nav can move the
+    // real DOM scroll position — a signal alone never scrolls anything.
+    let mut scroll_el = use_signal(|| None::<std::rc::Rc<MountedData>>);
 
     let total_height = order.read().len() as f64 * ROW_HEIGHT;
     let first = ((scroll_top() / ROW_HEIGHT).floor().max(0.0)) as usize;
@@ -27,7 +31,7 @@ fn App() -> Element {
     let last = (first + visible).min(order.read().len());
 
     // Keyboard navigation runs on the scroll container; it must also scroll the selection
-    // into view, which is where naive implementations get janky.
+    // into view via the real DOM scroll API, which is where naive implementations get janky.
     let onkeydown = move |ev: KeyboardEvent| {
         let current = selected();
         let next = match ev.key() {
@@ -39,13 +43,18 @@ fn App() -> Element {
         };
         ev.stop_propagation();
         selected.set(next);
-        // Scroll the newly selected row into view.
-        let row_top = next as f64 * ROW_HEIGHT;
-        let top = scroll_top();
-        if row_top < top {
-            scroll_top.set(row_top);
-        } else if row_top + ROW_HEIGHT > top + viewport_height() {
-            scroll_top.set(row_top + ROW_HEIGHT - viewport_height());
+        // Scroll the newly selected row into view; the browser clamps past-the-end offsets,
+        // and the resulting scroll event feeds the windowing signal below.
+        if let Some(el) = scroll_el() {
+            let target = next as f64 * ROW_HEIGHT;
+            dioxus::prelude::spawn(async move {
+                let _ = el
+                    .scroll(
+                        dioxus::html::geometry::PixelsVector2D::new(0.0, target),
+                        ScrollBehavior::Instant,
+                    )
+                    .await;
+            });
         }
     };
 
@@ -66,6 +75,9 @@ fn App() -> Element {
             div {
                 style: "flex: 1; overflow-y: auto;",
                 onscroll: onscroll,
+                onmounted: move |ev: MountedEvent| {
+                    scroll_el.set(Some(ev.data.clone()));
+                },
                 tabindex: "0",
                 onkeydown: onkeydown,
                 div {
