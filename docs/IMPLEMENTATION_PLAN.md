@@ -90,7 +90,11 @@ spike is throwaway code on a `feature/` branch, merged only as a decision record
 2. **Output spike.** `cpal` (or `rodio`) device open/close, pause/resume, volume, and behavior on
    a device change mid-playback.
 3. **Shell spike.** Minimal window in both Option A and Option B, rendering a virtualized list of
-   ~5,000 rows with keyboard navigation, plus drag-to-reorder within that list.
+   ~5,000 rows with keyboard navigation, plus drag-to-reorder within that list. Done in
+   `spikes/shell-tauri/` and `spikes/shell-desktop/`; both pass. Virtualization is hand-rolled and
+   smooth in both; both webview shells need the Windows drag-hijack workaround (tauri#15138 /
+   dioxus#3680) for in-page DnD; scroll-into-view must move the real DOM, not a signal. Chosen:
+   Tauri v2 host + Dioxus WASM frontend (ADR-005).
 4. **ADR-001 … ADR-00N** in `docs/decisions/`: shell choice, audio stack, UI framework, list
    virtualization approach, drag-and-drop approach, i18n approach, DB choice.
 
