@@ -1,0 +1,12 @@
+[package]
+name = "shell-tauri-frontend"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+dioxus = "0.7"
+
+[features]
+default = ["web"]
+web = ["dioxus/web"]
