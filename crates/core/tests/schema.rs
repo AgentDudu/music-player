@@ -66,7 +66,10 @@ async fn upsert_by_path_updates_instead_of_duplicating() {
     let id2 = db::upsert_track(&pool, &track).await.expect("upsert");
 
     assert_eq!(id1, id2, "same path must keep the same row");
-    let loaded = db::track_by_path(&pool, &track.path).await.expect("select").expect("row");
+    let loaded = db::track_by_path(&pool, &track.path)
+        .await
+        .expect("select")
+        .expect("row");
     assert_eq!(loaded.title.as_deref(), Some("Retitled"));
 }
 
@@ -111,11 +114,22 @@ async fn playlist_round_trips_and_reimport_updates() {
 #[tokio::test]
 async fn settings_round_trip() {
     let pool = test_pool().await;
-    music_core::settings::set(&pool, "volume", "0.8").await.expect("set");
-    music_core::settings::set(&pool, "volume", "0.5").await.expect("overwrite");
-    let value = music_core::settings::get(&pool, "volume").await.expect("get");
+    music_core::settings::set(&pool, "volume", "0.8")
+        .await
+        .expect("set");
+    music_core::settings::set(&pool, "volume", "0.5")
+        .await
+        .expect("overwrite");
+    let value = music_core::settings::get(&pool, "volume")
+        .await
+        .expect("get");
     assert_eq!(value.as_deref(), Some("0.5"));
-    assert!(music_core::settings::get(&pool, "missing").await.expect("get").is_none());
+    assert!(
+        music_core::settings::get(&pool, "missing")
+            .await
+            .expect("get")
+            .is_none()
+    );
 }
 
 fn track_with_id(id: i64, t: &Track) -> Track {
