@@ -57,13 +57,13 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 
 ## Next action, in order
 
-1. Finish Stage 1's remainder, then move to Stage 2 (scanning): the crate currently has schema +
-   persistence; Stage 1 also lists settings persistence (done), error type (done), and logging
-   (`tracing` is wired in `db.rs`; a subscriber belongs in the app crate, which does not exist
-   yet — decide whether logging closes at Stage 1 or with the first app crate). Exit criteria are
-   met: `cargo test` passes and `bare_track_round_trips` covers the missing-tags case. Open
-   question for the user: AGENTS.md wants a tagged release at each stage end, but no runnable app
-   exists until Stage 4 — confirm whether to tag now (repo-only release) or defer.
+1. Stage 2 (scanning): `walkdir` + `rayon` parallel walk, `lofty` tag reading (no cover art during
+   scan), the TrackArtist → AlbumArtist → "Unknown Artist" fallback chain with compilation
+   detection, incremental add/remove/update, validity guards. Tests: fallback chain, rescan of an
+   unchanged library changes nothing. Logging stays open until the first app crate (subscriber
+   belongs there). Exit criteria are
+   met: `cargo test` passes and `bare_track_round_trips` covers the missing-tags case. Release
+   tagging settled 2026-12-07: no tags until Stage 4 (recorded in AGENTS.md).
 2. Runtime queries are used so far (no compile-time-checked macros), so `SQLX_OFFLINE`/`.sqlx`
    setup from ADR-010 is not needed yet; revisit when the query set stabilizes.
 3. Fix `gh` auth when convenient: its stored token is invalid; PRs were created with the token

@@ -21,7 +21,9 @@ what was verified by running it, and what is still only believed.
   and `main`, then tagged `v<x.y.z>`.
 - `hotfix/<short-name>` — opened from `main` for a production fix; merged into both `main` and
   `develop`.
-- Cut a tagged release at the end of each stage so a working app always exists.
+- Cut a tagged release at the end of each stage so a working app always exists. Exception agreed
+  2026-12-07: no tags until the first runnable app (Stage 4); stages before that are marked by
+  merged PRs only.
 - Do not force-push, rewrite pushed history, or delete a branch that a PR depends on.
 
 ## Commit messages
