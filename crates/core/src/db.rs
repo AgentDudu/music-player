@@ -1,8 +1,8 @@
 //! Database access: pool creation, migrations, and the track/playlist queries.
 //! This is the only module in the crate that speaks SQL.
 
-use sqlx::sqlite::{SqlitePool, SqlitePoolOptions};
 use sqlx::Row;
+use sqlx::sqlite::{SqlitePool, SqlitePoolOptions};
 
 use crate::error::Result;
 use crate::models::{Playlist, Track};
@@ -93,11 +93,13 @@ pub async fn upsert_playlist(pool: &SqlitePool, playlist: &Playlist) -> Result<i
     .bind(&playlist.import_path)
     .execute(pool)
     .await?;
-    let id: i64 = sqlx::query("SELECT id FROM playlists WHERE import_path = ? OR name = ? ORDER BY id LIMIT 1")
-        .bind(&playlist.import_path)
-        .bind(&playlist.name)
-        .fetch_one(pool)
-        .await?
-        .get("id");
+    let id: i64 = sqlx::query(
+        "SELECT id FROM playlists WHERE import_path = ? OR name = ? ORDER BY id LIMIT 1",
+    )
+    .bind(&playlist.import_path)
+    .bind(&playlist.name)
+    .fetch_one(pool)
+    .await?
+    .get("id");
     Ok(id)
 }
