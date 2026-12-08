@@ -6,6 +6,7 @@
 pub mod db;
 pub mod error;
 pub mod models;
+pub mod scan;
 pub mod settings;
 
 pub use error::{Error, Result};

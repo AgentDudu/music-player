@@ -19,6 +19,12 @@ pub struct Track {
     pub track_number: Option<i64>,
     pub disc_number: Option<i64>,
     pub year: Option<i64>,
+    /// File size and mtime in whole seconds — the identity an incremental rescan
+    /// uses to decide a file is unchanged. None until first scanned.
+    pub file_size: Option<i64>,
+    pub mtime: Option<i64>,
+    /// True when the album looks like a compilation (various artists).
+    pub is_compilation: bool,
 }
 
 impl Track {
@@ -37,6 +43,9 @@ impl Track {
             track_number: None,
             disc_number: None,
             year: None,
+            file_size: None,
+            mtime: None,
+            is_compilation: false,
         }
     }
 }
