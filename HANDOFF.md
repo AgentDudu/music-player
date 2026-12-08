@@ -18,7 +18,7 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 | Branch | `develop` is the integration point: PR #1 (attribution + format scope), PR #2 (decode spike + ADRs + WAV fix), the output-spike PR, and the shell-spike PR are merged. Work happens on `feature/*` branches. |
 | Recent commits | shell spike: virtualized list, drag fixes, scroll-into-view fix, Tauri comparison |
 | Cargo workspace | Not created; spikes are standalone crates under `spikes/` |
-| Decisions recorded (ADRs) | 5 in `docs/decisions/`: decode library, supported formats, seek and position, output stack, app shell (Tauri v2 + Dioxus WASM) |
+| Decisions recorded (ADRs) | 10 in `docs/decisions/` — the full Stage 0 set: decode library, formats, seek, output stack, shell, UI framework (Dioxus 0.7), virtualization (hand-rolled), DnD (HTML5 + flag), i18n (static catalog), database (SQLite/sqlx) |
 | Spike evidence | `docs/spikes/decode-results.md`, `output-results.md`, `shell-results.md` with reproduction commands |
 | Tests, CI, installers | None |
 | `LICENSE` | MIT, copyright Rafael Dumatubun, with reference-repository attribution |
@@ -57,12 +57,11 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 
 ## Next action, in order
 
-1. Write the remaining ADRs in `docs/decisions/` for: UI framework details, list virtualization,
-   drag-and-drop, i18n, database. (Shell ADR-005 is done; virtualization/DnD answers are already
-   in the spike results — the ADRs mostly transcribe them.)
-2. Start Stage 1: cargo workspace, `crates/core`, SQLite schema via `sqlx`, settings, error type,
-   logging. Cut a tagged release once Stage 1's exit criteria pass.
-3. Fix `gh` auth when convenient: its stored token is invalid; PRs were created with the token
+1. Start Stage 1: cargo workspace, `crates/core`, SQLite schema via `sqlx`, settings, error type,
+   logging. Exit criteria: `cargo test` passes; a schema test round-trips a `Track` with missing
+   tags. Cut a tagged release once the exit criteria pass. Remember ADR-010's consequence: CI and
+   local builds need `SQLX_OFFLINE` (or a live DB) for compile-time-checked queries.
+2. Fix `gh` auth when convenient: its stored token is invalid; PRs were created with the token
    from git's credential manager (`git credential fill`). `git push` works.
 
 Environment notes for the next session: `gh auth login` was re-run 2026-12-06 and works (keyring).

@@ -95,8 +95,9 @@ spike is throwaway code on a `feature/` branch, merged only as a decision record
    smooth in both; both webview shells need the Windows drag-hijack workaround (tauri#15138 /
    dioxus#3680) for in-page DnD; scroll-into-view must move the real DOM, not a signal. Chosen:
    Tauri v2 host + Dioxus WASM frontend (ADR-005).
-4. **ADR-001 … ADR-00N** in `docs/decisions/`: shell choice, audio stack, UI framework, list
-   virtualization approach, drag-and-drop approach, i18n approach, DB choice.
+4. **ADR-001 … ADR-010** in `docs/decisions/`: decode library (001), supported formats (002),
+   seek and position (003), audio stack (004), shell (005), UI framework (006), list
+   virtualization (007), drag-and-drop (008), i18n (009), database (010). The set is complete.
 
 **Decode spike results** (`docs/spikes/decode-results.md`, ADR-001, ADR-002, ADR-003):
 
