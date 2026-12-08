@@ -14,9 +14,9 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 
 | | |
 |---|---|
-| Code written | Product code started: `crates/core` (SQLite schema via sqlx, Track/Playlist/Settings models, upsert + settings persistence, 5 passing tests). Plus the throwaway spikes under `spikes/`. |
-| Branch | `develop` is the integration point: PRs #1–#5 merged (attribution, decode spike, output spike, shell spike, full ADR set). Work happens on `feature/*` branches. |
-| Recent commits | cargo workspace + `music-core` crate: schema, models, persistence, schema tests |
+| Code written | Product code: `crates/core` — SQLite schema via sqlx (migrations 0001–0002), Track/Playlist/Settings models, upsert + settings persistence, and library scanning (walkdir + rayon walk, lofty tags without cover art, artist fallback chain, incremental rescan). 12 passing tests. Plus the throwaway spikes under `spikes/`. |
+| Branch | `develop` is the integration point: PRs #1–#7 merged (attribution, decode spike, output spike, shell spike, ADR set, schema/persistence, library scan). Work happens on `feature/*` branches. |
+| Recent commits | Library scan: parallel walk, tag fallback, mtime/size incremental identity, migration 0002 |
 | Cargo workspace | Created: root `Cargo.toml`, member `crates/core` (package `music-core`); `spikes/*` excluded as standalone |
 | Decisions recorded (ADRs) | 10 in `docs/decisions/` — the full Stage 0 set: decode library, formats, seek, output stack, shell, UI framework (Dioxus 0.7), virtualization (hand-rolled), DnD (HTML5 + flag), i18n (static catalog), database (SQLite/sqlx) |
 | Spike evidence | `docs/spikes/decode-results.md`, `output-results.md`, `shell-results.md` with reproduction commands |
@@ -57,17 +57,15 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 
 ## Next action, in order
 
-1. Stage 2 (scanning): `walkdir` + `rayon` parallel walk, `lofty` tag reading (no cover art during
-   scan), the TrackArtist → AlbumArtist → "Unknown Artist" fallback chain with compilation
-   detection, incremental add/remove/update, validity guards. Tests: fallback chain, rescan of an
-   unchanged library changes nothing. Logging stays open until the first app crate (subscriber
-   belongs there). Exit criteria are
-   met: `cargo test` passes and `bare_track_round_trips` covers the missing-tags case. Release
-   tagging settled 2026-12-07: no tags until Stage 4 (recorded in AGENTS.md).
+1. Stage 3 (playback): `crates/playback` crate — cpal output, symphonia decode, seek by counted
+   samples, volume as callback gain, per ADR-003/004. The decode and output spikes are the reference
+   implementations; the crate is their production home. Logging subscriber belongs to the first app
+   crate, still open. Exit criteria per the plan: play a synthetic library end-to-end with correct
+   seek and volume.
 2. Runtime queries are used so far (no compile-time-checked macros), so `SQLX_OFFLINE`/`.sqlx`
    setup from ADR-010 is not needed yet; revisit when the query set stabilizes.
-3. Fix `gh` auth when convenient: its stored token is invalid; PRs were created with the token
-   from git's credential manager (`git credential fill`). `git push` works.
+3. Human gate still owed for the scan: point `scan::scan` at the real multi-genre library once a
+   debug binary can call it (or accept the synthetic-only evidence until the app exists).
 
 Environment notes for the next session: `gh auth login` was re-run 2026-12-06 and works (keyring).
 A stash entry (`formatting noise before wav fix`) holds formatting-only changes superseded by
