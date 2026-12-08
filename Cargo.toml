@@ -1,0 +1,5 @@
+[workspace]
+resolver = "2"
+members = ["crates/core"]
+# Spikes are standalone throwaway crates with their own manifests and lockfiles.
+exclude = ["spikes"]
