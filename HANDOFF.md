@@ -14,10 +14,10 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 
 | | |
 |---|---|
-| Code written | Throwaway spikes only: `spikes/decode/`, `spikes/output/` (cpal probe), `spikes/shell-desktop/` (Dioxus Desktop list), `spikes/shell-tauri/` (Tauri v2 + Dioxus WASM list). No product crates yet. |
-| Branch | `develop` is the integration point: PR #1 (attribution + format scope), PR #2 (decode spike + ADRs + WAV fix), the output-spike PR, and the shell-spike PR are merged. Work happens on `feature/*` branches. |
-| Recent commits | shell spike: virtualized list, drag fixes, scroll-into-view fix, Tauri comparison |
-| Cargo workspace | Not created; spikes are standalone crates under `spikes/` |
+| Code written | Product code started: `crates/core` (SQLite schema via sqlx, Track/Playlist/Settings models, upsert + settings persistence, 5 passing tests). Plus the throwaway spikes under `spikes/`. |
+| Branch | `develop` is the integration point: PRs #1–#5 merged (attribution, decode spike, output spike, shell spike, full ADR set). Work happens on `feature/*` branches. |
+| Recent commits | cargo workspace + `music-core` crate: schema, models, persistence, schema tests |
+| Cargo workspace | Created: root `Cargo.toml`, member `crates/core` (package `music-core`); `spikes/*` excluded as standalone |
 | Decisions recorded (ADRs) | 10 in `docs/decisions/` — the full Stage 0 set: decode library, formats, seek, output stack, shell, UI framework (Dioxus 0.7), virtualization (hand-rolled), DnD (HTML5 + flag), i18n (static catalog), database (SQLite/sqlx) |
 | Spike evidence | `docs/spikes/decode-results.md`, `output-results.md`, `shell-results.md` with reproduction commands |
 | Tests, CI, installers | None |
@@ -57,11 +57,16 @@ from it, and the attribution step in `LICENSE` must happen before any derived co
 
 ## Next action, in order
 
-1. Start Stage 1: cargo workspace, `crates/core`, SQLite schema via `sqlx`, settings, error type,
-   logging. Exit criteria: `cargo test` passes; a schema test round-trips a `Track` with missing
-   tags. Cut a tagged release once the exit criteria pass. Remember ADR-010's consequence: CI and
-   local builds need `SQLX_OFFLINE` (or a live DB) for compile-time-checked queries.
-2. Fix `gh` auth when convenient: its stored token is invalid; PRs were created with the token
+1. Finish Stage 1's remainder, then move to Stage 2 (scanning): the crate currently has schema +
+   persistence; Stage 1 also lists settings persistence (done), error type (done), and logging
+   (`tracing` is wired in `db.rs`; a subscriber belongs in the app crate, which does not exist
+   yet — decide whether logging closes at Stage 1 or with the first app crate). Exit criteria are
+   met: `cargo test` passes and `bare_track_round_trips` covers the missing-tags case. Open
+   question for the user: AGENTS.md wants a tagged release at each stage end, but no runnable app
+   exists until Stage 4 — confirm whether to tag now (repo-only release) or defer.
+2. Runtime queries are used so far (no compile-time-checked macros), so `SQLX_OFFLINE`/`.sqlx`
+   setup from ADR-010 is not needed yet; revisit when the query set stabilizes.
+3. Fix `gh` auth when convenient: its stored token is invalid; PRs were created with the token
    from git's credential manager (`git credential fill`). `git push` works.
 
 Environment notes for the next session: `gh auth login` was re-run 2026-12-06 and works (keyring).
